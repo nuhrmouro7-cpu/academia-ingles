@@ -1,0 +1,77 @@
+import { c, w, type RawLesson } from './types'
+
+/** Tema de B1 que hace de puente hacia el B2. */
+export const B1_EXTRA: RawLesson[] = [
+  {
+    id: 'relativos', title: 'Unir frases: who, which, that, where', minutes: 12,
+    goal: 'Dar detalles sin partir la conversación en frases sueltas.',
+    explain: [
+      'Para explicar de quién o de qué hablas se usan los **relativos** (el «que» de «la chica que vino»): **who** para personas, **which** para cosas y **where** para lugares.',
+      '**That** sirve para personas y cosas, y es lo más normal al hablar: **the film that I saw**.',
+      'A veces se puede quitar. Si detrás va otra persona haciendo la acción, sobra: **the film I saw**. Si detrás va el verbo, no: **the man who called**.',
+      '**Whose** es «cuyo», pero en inglés se usa a diario: **the girl whose brother is a singer** (la chica que tiene un hermano cantante).',
+      'Con comas, das un dato extra y no puedes usar that: **My sister, who lives in Leeds, is a nurse**.',
+    ],
+    phrases: [['The man who called is my boss.', 'El hombre que llamó es mi jefe.'], ['That\'s the café where we met.', 'Esa es la cafetería donde nos conocimos.'], ['The book I\'m reading is great.', 'El libro que estoy leyendo es genial.'], ['She\'s the friend whose car I borrowed.', 'Es la amiga que me prestó el coche.'], ['It\'s something that I love.', 'Es algo que me encanta.']],
+    dialog: [['Olga', 'Who\'s the woman who\'s talking to Ben?', '¿Quién es la mujer que habla con Ben?'], ['Tim', 'She\'s the teacher I told you about.', 'Es la profesora de la que te hablé.'], ['Olga', 'The one whose classes are online?', '¿La que da las clases por internet?'], ['Tim', 'Exactly. She works in the school where I studied.', 'Exacto. Trabaja en el colegio donde estudié.']],
+    order: ['The man who called is my boss', 'This is the house where I grew up', 'I lost the book that you gave me'],
+    gaps: [['The woman ___ lives here is a doctor.', 'who', 'which', 'where'], ['That\'s the hotel ___ we stayed.', 'where', 'which', 'who'], ['He\'s the boy ___ dog is lost.', 'whose', 'who\'s', 'that']],
+    mistakes: [['The people which work here…', 'The people who work here…', 'Which es para cosas.'], ['My mother, that is 60, …', 'My mother, who is 60, …', 'Entre comas no va that.']],
+    summary: ['Who personas, which cosas, where lugares.', 'That casi siempre vale, menos entre comas.', 'Whose = cuyo, de quien.'],
+    words: [['which', 'que, cual'], ['whose', 'cuyo, de quién'], ['to borrow', 'pedir prestado'], ['to lend', 'prestar'], ['to grow up', 'crecer, criarse'], ['boss', 'jefe, jefa']],
+    questions: [
+      c('«La chica que trabaja aquí»', 'the girl who works here', ['the girl which works here', 'the girl works here'], 'Personas: who o that. No se puede quitar si detrás va el verbo.'),
+      c('¿En cuál puedes quitar «that»?', 'the song that I like', ['the song that won', 'the man that came'], 'Detrás hay sujeto (I), así que sobra.'),
+      c('«whose» y «who\'s»:', 'no son lo mismo: who\'s = who is', ['son lo mismo', 'whose = who has'], 'Suenan igual, pero se escriben y se usan distinto.'),
+      w('Completa: «the city ___ I was born»', ['where'], 'Lugar: where.'),
+    ],
+  },
+  {
+    id: 'pasiva', title: 'La pasiva: it was made in Spain', minutes: 12,
+    goal: 'Contar qué pasó cuando no importa quién lo hizo.',
+    explain: [
+      'A veces importa la cosa y no quién la hizo: **My bike was stolen** (me robaron la bici). Eso es la **pasiva**: **to be** + participio (la tercera columna: stolen).',
+      'El tiempo lo marca to be: **It is made** (se hace), **it was made** (se hizo), **it has been made** (se ha hecho), **it will be made** (se hará).',
+      'Es la forma natural de traducir nuestro «se»: **English is spoken here** (aquí se habla inglés).',
+      'Si quieres decir quién, usa **by**: **It was written by a woman**.',
+      'En noticias, instrucciones y avisos está por todas partes. En una charla normal, úsala solo cuando no sepas o no importe quién.',
+    ],
+    phrases: [['My bike was stolen.', 'Me robaron la bici.'], ['English is spoken here.', 'Aquí se habla inglés.'], ['It was built in 1900.', 'Se construyó en 1900.'], ['The meeting has been cancelled.', 'La reunión se ha cancelado.'], ['It was written by a friend.', 'Lo escribió una amiga.']],
+    dialog: [['Police', 'What happened?', '¿Qué ha pasado?'], ['You', 'My bag was stolen on the train.', 'Me han robado el bolso en el tren.'], ['Police', 'Was anything important inside?', '¿Había algo importante dentro?'], ['You', 'My passport. I was told to come here.', 'Mi pasaporte. Me dijeron que viniera aquí.']],
+    order: ['English is spoken in this shop', 'The house was built in 1900', 'The meeting has been cancelled'],
+    gaps: [['Paella ___ with rice.', 'is made', 'makes', 'is making'], ['The window ___ last night.', 'was broken', 'is broke', 'broke by'], ['It was painted ___ Picasso.', 'by', 'for', 'from']],
+    mistakes: [['They stole me the bag.', 'My bag was stolen.', 'En inglés no se dice «me robaron el…» palabra por palabra.'], ['It was wrote by her.', 'It was written by her.', 'Hace falta el participio.']],
+    summary: ['To be + participio.', 'Traduce muchos «se»: se habla, se hace.', 'By + quien lo hizo.'],
+    words: [['stolen', 'robado (steal)'], ['made', 'hecho (make)'], ['built', 'construido (build)'], ['written', 'escrito (write)'], ['to happen', 'pasar, ocurrir'], ['to break', 'romper']],
+    questions: [
+      c('«Se vende pan aquí»', 'Bread is sold here', ['Bread sells here by', 'It sell bread here'], 'To be + sold.'),
+      c('«Me robaron el móvil»', 'My phone was stolen', ['I was stolen my phone', 'My phone stole'], 'El móvil es el sujeto.'),
+      c('«It will be finished tomorrow» es…', 'Se terminará mañana', ['Se terminó ayer', 'Se está terminando'], 'Will be + participio.'),
+      w('Completa: «This book was ___ in 1950.» (write)', ['written'], 'Write – wrote – written.'),
+    ],
+  },
+  {
+    id: 'gerundio-infinitivo', title: '¿To do o doing?', minutes: 13,
+    goal: 'Saber qué poner después de otro verbo.',
+    explain: [
+      'Cuando van dos verbos juntos, el segundo lleva **to** o **-ing**, y depende del primero. No hay más remedio que acostumbrar el oído.',
+      'Con **to**: want, need, decide, hope, learn, promise. **I decided to stay**, **I hope to see you**.',
+      'Con **-ing**: enjoy, finish, avoid, suggest, keep, mind. **I enjoy cooking**, **Do you mind waiting?**',
+      'Después de una preposición (in, at, of, for, without…) siempre **-ing**: **without saying goodbye**, **I\'m tired of waiting**.',
+      'Algunos cambian de significado: **I stopped smoking** (dejé de fumar); **I stopped to smoke** (paré para fumar).',
+    ],
+    phrases: [['I decided to stay.', 'Decidí quedarme.'], ['I enjoy learning languages.', 'Disfruto aprendiendo idiomas.'], ['Do you mind waiting?', '¿Te importa esperar?'], ['She left without saying goodbye.', 'Se fue sin despedirse.'], ['I hope to see you soon.', 'Espero verte pronto.']],
+    dialog: [['Ruth', 'Have you finished packing?', '¿Has terminado de hacer la maleta?'], ['Marc', 'Almost. I decided to take only one bag.', 'Casi. Decidí llevar solo una bolsa.'], ['Ruth', 'Good. I suggest leaving early.', 'Bien. Sugiero salir pronto.'], ['Marc', 'Fine. I want to avoid running!', 'Vale. ¡Quiero evitar tener que correr!']],
+    order: ['I decided to change my job', 'She left without saying goodbye', 'Do you mind opening the window'],
+    gaps: [['I enjoy ___ at night.', 'reading', 'to read', 'read'], ['We hope ___ you soon.', 'to see', 'seeing', 'see'], ['He\'s good at ___ jokes.', 'telling', 'tell', 'to tell']],
+    mistakes: [['I enjoy to read.', 'I enjoy reading.', 'Enjoy va con -ing.'], ['before to go', 'before going', 'Tras preposición, -ing.']],
+    summary: ['Want, decide, hope + to.', 'Enjoy, finish, avoid + -ing.', 'Preposición + -ing siempre.'],
+    words: [['to enjoy', 'disfrutar'], ['to avoid', 'evitar'], ['to decide', 'decidir'], ['to hope', 'esperar (tener esperanza)'], ['to suggest', 'sugerir'], ['without', 'sin']],
+    questions: [
+      c('«I finished ___ at eight.»', 'working', ['to work', 'work'], 'Finish + -ing.'),
+      c('«Dejé de fumar»', 'I stopped smoking', ['I stopped to smoke', 'I stopped smoke'], 'Stopped to smoke = paré para fumar.'),
+      c('«Thanks for ___.»', 'coming', ['come', 'to come'], 'For es preposición: -ing.'),
+      w('Completa: «I decided ___ stay.»', ['to'], 'Decide to.'),
+    ],
+  },
+]
