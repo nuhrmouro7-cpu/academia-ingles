@@ -92,7 +92,7 @@ export function SettingsPage() {
   }
   return <div style={{ maxWidth: 820, margin: '0 auto' }}><PageHead eyebrow="Tú" title="Ajustes" />
     <div className="card stack"><label className="field">Tu nombre<input value={s.name} maxLength={40} onChange={e => patch({ name: e.target.value })} /></label>
-      <label className="field">Colores<select value={s.theme} onChange={e => patch({ theme: e.target.value as 'light' | 'dark' })}><option value="light">Morado azulado</option><option value="dark">Noche</option></select></label>
+      <label className="field">Colores<select value={s.theme} onChange={e => patch({ theme: e.target.value as 'light' | 'dark' })}><option value="light">Naranja, rosa y amarillo</option><option value="dark">Noche</option></select></label>
       <label className="field">Acento de la voz<select value={s.accent} onChange={e => patch({ accent: e.target.value as 'en-GB' | 'en-US' })}><option value="en-GB">Británico</option><option value="en-US">Americano</option></select></label>
       <label className="field">Velocidad de la voz<select value={s.rate} onChange={e => patch({ rate: +e.target.value })}><option value={0.7}>Lenta</option><option value={0.9}>Tranquila</option><option value={1}>Normal</option></select></label>
       {canSpeak && <div><button className="btn" onClick={() => speak(pick(['Nice to meet you. How are you today?', 'This is how I sound. Is it too fast?'], String(Date.now())))}><Icon name="sound" /> Probar la voz</button></div>}</div>

@@ -8,7 +8,7 @@ import { Icon, Logo } from './Icon'
 import { Modal } from './ui'
 
 /* ---------- Portada ---------- */
-const WORDS_BG = ['Hello!', 'How are you?', 'Let\'s go!', 'See you soon', 'No worries', 'Sounds good!', 'Really?', 'I\'d love to', 'Cheers!', 'It depends', 'Well done!']
+const WORDS_BG = ['Hello!', 'How are you?', 'Let\'s go!', 'See you soon', 'No worries', 'Sounds good!', 'Really?', 'I\'d love to', 'Cheers!', 'It depends', 'Well done!', 'Of course!']
 const SEEN = 'academia-nuhr:portada'
 export function Splash() {
   const name = useStore(s => s.name)
@@ -27,7 +27,7 @@ export function Splash() {
     setTimeout(() => setSt('gone'), 1500); setTimeout(() => document.body.classList.remove('app-entering'), 1900)
   }
   const up = () => { if (start.current === null) return; if (drag < -70) enter(); else setDrag(0); start.current = null }
-  const row = (k: number) => WORDS_BG.map((w, i) => <span key={k + '-' + i} lang="en" className={'say-b' + (i % 2 ? ' f' : '')} style={{ marginTop: `${9 + 7.5 * Math.sin((i / WORDS_BG.length) * Math.PI * 4)}vh`, animationDelay: `${-(i % 5) * .7}s` }}>{w}</span>)
+  const row = (k: number) => WORDS_BG.map((w, i) => <span key={k + '-' + i} lang="en" className={'say-b' + ['', ' f', ' y'][i % 3]} style={{ marginTop: `${9 + 7.5 * Math.sin((i / WORDS_BG.length) * Math.PI * 4)}vh`, animationDelay: `${-(i % 5) * .7}s` }}>{w}</span>)
   return (
     <div className={'splash' + (st === 'leaving' ? ' leaving' : '')} role="dialog" aria-modal="true" aria-label="Bienvenida"
       onPointerDown={e => { if ((e.target as Element).closest('button')) return; start.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId) }}

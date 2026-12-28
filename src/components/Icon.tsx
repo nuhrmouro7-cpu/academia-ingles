@@ -93,8 +93,8 @@ export function Icon({ name, className = 'ico', title }: { name: string; classNa
 export function Logo({ className = 'brand-mark' }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 40 40" aria-hidden>
-      <path d="M8 4h24a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H20l-9 7v-7H8a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="var(--accent)" />
-      <path d="M11 13h18M11 21h11" fill="none" stroke="var(--on-accent)" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M8 4h24a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H20l-9 7v-7H8a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="var(--fill)" />
+      <path d="M11 13h18M11 21h11" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" />
     </svg>
   )
 }
