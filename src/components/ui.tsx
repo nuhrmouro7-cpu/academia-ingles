@@ -86,7 +86,7 @@ export function Rich({ text }: { text: string }) {
 }
 
 /* ---------- Nota sobre 10 ---------- */
-export interface Miss { prompt: string; given: string; right?: string; why: string }
+export interface Miss { prompt: string; given: string; right?: string; why: string; whyNot?: string }
 export function ScoreCard({ correct, total, misses = [], onRetry, children }: { correct: number; total: number; misses?: Miss[]; onRetry?: () => void; children?: ReactNode }) {
   const g = grade10(correct, total)
   const color = g.tone === 'ok' ? 'var(--ok)' : g.tone === 'amber' ? 'var(--amber)' : 'var(--red)'
@@ -102,7 +102,8 @@ export function ScoreCard({ correct, total, misses = [], onRetry, children }: { 
         {misses.map((m, i) => <div key={i} className="score-miss">
           <div className="small"><b>{m.prompt}</b></div>
           <div className="small">Pusiste: <b className="neg">{m.given}</b>{m.right && <> · Lo correcto: <b className="pos">{m.right}</b></>}</div>
-          <div className="small muted">{m.why}</div>
+          <div className="small"><Rich text={m.why} /></div>
+          {m.whyNot && <div className="small"><b>Por qué no la tuya:</b> <Rich text={m.whyNot} /></div>}
         </div>)}
       </div>}
       <div className="row">{onRetry && <button className="btn" onClick={onRetry}><Icon name="replay" /> {g.passed ? 'Repetir para subir nota' : 'Repetir ahora'}</button>}{children}</div>

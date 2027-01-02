@@ -7,6 +7,7 @@ import { setState, touch, useStore } from '../lib/store'
 import { dayKey, fmtDate, fmtScore, grade10, pick, uid } from '../lib/util'
 import { Icon } from '../components/Icon'
 import { askClaude } from '../components/Ask'
+import { missWhy } from '../data/explica'
 import { confirmDialog, Fav, PageHead, Progress, Rich, ScoreCard, toast } from '../components/ui'
 import { canSpeak, Phrase, Say } from '../components/Speech'
 import { Dictation, Gaps, isRight, Match, Order, QuestionView } from '../components/Practice'
@@ -75,8 +76,8 @@ export function LessonPage({ id }: { id: string }) {
     ['sound', 'Frases clave: escucha y repite', <div className="stack" style={{ gap: 8 }}>{l.phrases.map(p => <Phrase key={p[0]} en={p[0]} es={p[1]} />)}</div>],
     ['check', 'Pregunta rápida', <Quick key={round} q={quick} />],
     ['chat', 'Así suena en una conversación', <Dialog l={l} />],
-    ['edit', 'Ahora tú: completa el hueco', <Gaps key={round} items={l.gaps} />],
-    ['order', 'Ahora tú: ordena la frase', <Order key={round} items={l.order} />],
+    ['edit', 'Ahora tú: completa el hueco', <Gaps key={round} items={l.gaps} lesson={l.id} />],
+    ['order', 'Ahora tú: ordena la frase', <Order key={round} items={l.order} lesson={l.id} />],
     ['compare', 'Ahora tú: empareja', <Match key={round} pairs={l.words} seed={l.id} />],
     ...(canSpeak ? [['sound', 'Ahora tú: escucha y escribe', <Dictation key={round} items={l.phrases.slice(0, 3)} />] as [string, string, ReactNode]] : []),
     ['alert', 'Errores que solemos hacer', <div className="stack" style={{ gap: 8 }}>{l.mistakes.map(m => <div key={m[0]} className="phrase" style={{ gridTemplateColumns: '1fr' }}><div><div className="neg">✗ <s>{m[0]}</s></div><div className="pos">✓ <b>{m[1]}</b></div><div className="small muted">{m[2]}</div></div></div>)}</div>],
@@ -134,7 +135,7 @@ function Quiz({ l }: { l: Lesson }) {
   return <div className="stack">
     {qs.map((q, i) => <div key={q.id + n} className="card flat"><QuestionView q={q} index={i} given={ans[q.id]} onAnswer={g => answer(q.id, g)} /></div>)}
     {!all ? <p className="small muted card flat" style={{ margin: 0, padding: 12 }}>Responde las {qs.length} preguntas y verás tu nota sobre 10.</p>
-      : <ScoreCard correct={qs.filter(q => isRight(q, ans[q.id])).length} total={qs.length} misses={qs.filter(q => !isRight(q, ans[q.id])).map(q => ({ prompt: q.prompt, given: ans[q.id], right: q.answers[0], why: q.why }))} onRetry={() => { setAns({}); setN(n + 1) }} />}
+      : <ScoreCard correct={qs.filter(q => isRight(q, ans[q.id])).length} total={qs.length} misses={qs.filter(q => !isRight(q, ans[q.id])).map(q => ({ prompt: q.prompt, given: ans[q.id], right: q.answers[0], ...missWhy(q, ans[q.id]) }))} onRetry={() => { setAns({}); setN(n + 1) }} />}
   </div>
 }
 

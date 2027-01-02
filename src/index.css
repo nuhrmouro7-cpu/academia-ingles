@@ -419,3 +419,14 @@ body:has(.pager) .guide-pill { display: none; }
 .splash { background: linear-gradient(165deg, #FFC4DA, #FFD9A8 48%, #FFE68A); color: #3B1509; border-bottom-color: var(--fill); }
 .splash .splash-by { color: #8E1B4E; }
 .splash .splash-sub, .splash .splash-swipe { color: #5A3020; }
+
+/* Explicación al responder */
+.explain { border: 1px solid var(--border); border-left: 5px solid var(--ok); border-radius: 12px; background: var(--bg-2); padding: 14px 16px; display: grid; gap: 12px; font-size: 1rem; line-height: 1.6; animation: fade .2s; }
+.explain.bad { border-left-color: var(--red); }
+.explain-head { display: flex; gap: 8px; align-items: flex-start; font-weight: 700; font-size: 1.080rem; color: var(--ok); }
+.explain.bad .explain-head { color: var(--red); }
+.explain-head .ico { flex: none; margin-top: 4px; }
+.explain-part p, .explain-part ul { margin: 2px 0 0; }
+.explain-part ul { padding-left: 1.1rem; }
+.explain-part > b { font-size: .9rem; color: var(--text-2); }
+.explain-part.mine { background: linear-gradient(var(--red-soft), var(--red-soft)), var(--bg-2); border-radius: 10px; padding: 10px 12px; }

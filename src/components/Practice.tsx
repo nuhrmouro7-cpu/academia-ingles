@@ -2,15 +2,21 @@ import { useEffect, useRef, useState } from 'react'
 import type { Lesson, Pair, Question } from '../data/types'
 import { matches, normalize, shuffle } from '../lib/util'
 import { canSpeak, speak, stopSpeech } from './Speech'
+import { Explain } from './Explain'
 import { Icon } from './Icon'
+import { Rich } from './ui'
+import { EXPLICA, whyOf } from '../data/explica'
+import { dictationWhy } from '../lib/porque'
 
 /* ---------- Preguntas ---------- */
 export const isRight = (q: Question, given: string) => q.kind === 'c' ? given === q.answers[0] : matches(given, q.answers)
 
-export function QuestionView({ q, index, given, onAnswer, reveal = true }: { q: Question; index?: number; given?: string; onAnswer: (g: string) => void; reveal?: boolean }) {
+export function QuestionView({ q, index, given, onAnswer }: { q: Question; index?: number; given?: string; onAnswer: (g: string) => void }) {
   const [text, setText] = useState(given ?? '')
-  const locked = reveal && given !== undefined
+  const locked = given !== undefined
   const ok = given !== undefined && isRight(q, given)
+  const e = whyOf(q)
+  const also = q.kind === 'w' ? q.answers.filter((a, i) => q.answers.findIndex(x => normalize(x) === normalize(a)) === i).slice(1).filter(a => !given || normalize(a) !== normalize(given)) : []
   return (
     <div className="stack" style={{ gap: 10 }}>
       <div style={{ fontWeight: 650 }}>{index !== undefined && `${index + 1}. `}{q.prompt}</div>
@@ -21,11 +27,10 @@ export function QuestionView({ q, index, given, onAnswer, reveal = true }: { q: 
       )) : (
         <form className="row" onSubmit={e => { e.preventDefault(); if (text.trim()) onAnswer(text.trim()) }}>
           <input style={{ flex: 1, minWidth: 160 }} value={text} disabled={locked} onChange={e => setText(e.target.value)} placeholder="Escribe en inglés…" aria-label="Tu respuesta" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-          {!locked && <button className="btn" disabled={!text.trim()}>{given !== undefined ? 'Cambiar' : 'Responder'}</button>}
-          {!reveal && given !== undefined && <span className="small muted">Guardada: {given}</span>}
+          {!locked && <button className="btn" disabled={!text.trim()}>Responder</button>}
         </form>
       )}
-      {locked && <div className={'callout small ' + (ok ? 'ok' : 'danger')} role="status"><p><b>{ok ? '¡Correcto!' : `Respuesta correcta: ${q.answers[0]}.`}</b> {q.why}</p></div>}
+      {locked && <Explain ok={ok} right={q.answers[0]} also={also} why={e.why} picked={given} others={e.others} />}
     </div>
   )
 }
@@ -36,7 +41,7 @@ function Done({ hits, total, onAgain }: { hits: number; total: number; onAgain: 
 }
 
 /** Hueco: elegir la palabra que falta. */
-export function Gaps({ items }: { items: Lesson['gaps'] }) {
+export function Gaps({ items, lesson }: { items: Lesson['gaps']; lesson: string }) {
   const [ans, setAns] = useState<Record<number, string>>({})
   const hits = items.filter((g, i) => ans[i] === g[1]).length
   return <div className="stack" style={{ gap: 18 }}>
@@ -46,6 +51,7 @@ export function Gaps({ items }: { items: Lesson['gaps'] }) {
       return <div key={i} className="stack" style={{ gap: 8 }}>
         <div style={{ fontSize: '1.120rem' }} lang="en">{a}<span className="gap-in">{got ?? '\u00a0'}</span>{b}</div>
         <div className="row">{shuffle(g.slice(1), g[0]).map(o => <button key={o} disabled={!!got} className={'word' + (got ? o === g[1] ? ' ok' : o === got ? ' bad' : '' : '')} onClick={() => setAns(x => ({ ...x, [i]: o }))}>{o}</button>)}</div>
+        {got && <Explain ok={got === g[1]} right={g[1]} why={EXPLICA[lesson].g[i]} />}
       </div>
     })}
     {Object.keys(ans).length === items.length && <Done hits={hits} total={items.length} onAgain={() => setAns({})} />}
@@ -53,7 +59,7 @@ export function Gaps({ items }: { items: Lesson['gaps'] }) {
 }
 
 /** Ordenar palabras para formar la frase. */
-export function Order({ items }: { items: string[] }) {
+export function Order({ items, lesson }: { items: string[]; lesson: string }) {
   const [n, setN] = useState(0)
   const [used, setUsed] = useState<number[]>([])
   const [checked, setChecked] = useState(false)
@@ -68,7 +74,7 @@ export function Order({ items }: { items: string[] }) {
     <div className="small muted">Frase {n + 1} de {items.length}. Toca las palabras en orden; toca una colocada para quitarla.</div>
     <div className="slot" lang="en" aria-label="Tu frase">{used.map((i, k) => <button key={i} className={'word' + (checked ? ok ? ' ok' : ' bad' : ' sel')} disabled={checked} onClick={() => setUsed(u => u.filter((_, x) => x !== k))}>{words[i]}</button>)}</div>
     <div className="row" lang="en">{words.map((x, i) => !used.includes(i) && <button key={i} className="word" onClick={() => setUsed(u => [...u, i])}>{x}</button>)}</div>
-    {checked && <div className={'callout ' + (ok ? 'ok' : 'danger')} role="status"><p>{ok ? <b>¡Perfecta!</b> : <>Era: <b lang="en">{items[n]}</b></>}</p></div>}
+    {checked && <Explain ok={ok} right={items[n]} why={EXPLICA[lesson].o[n]} />}
     <div>{!checked ? <button className="btn primary" disabled={used.length < words.length} onClick={() => { setChecked(true); if (ok) setHits(h => h + 1); speak(items[n]) }}>Comprobar</button>
       : <button className="btn primary" onClick={() => { setN(n + 1); setUsed([]); setChecked(false) }}>{n + 1 < items.length ? 'Siguiente frase' : 'Ver resultado'}</button>}</div>
   </div>
@@ -81,11 +87,14 @@ export function Match({ pairs, seed }: { pairs: Pair[]; seed: string }) {
   const [done, setDone] = useState<string[]>([])
   const [bad, setBad] = useState<string | null>(null)
   const [fails, setFails] = useState<string[]>([])
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
   const list = pairs.slice(0, 6)
   const tryIt = (en: string) => {
     if (!sel) return
+    const es = list.find(p => p[0] === en)![1]
+    setMsg(en === sel ? { ok: true, text: `¡Eso es! **${en}** significa «${es}».` } : { ok: false, text: `No. «${es}» se dice **${en}**. Busca otro significado para **${sel}**.` })
     if (en === sel) { setDone(d => [...d, en]); setSel(null) }
     else { setBad(en); setFails(f => f.includes(sel) ? f : [...f, sel]); clearTimeout(timer.current); timer.current = setTimeout(() => setBad(null), 600) }
   }
@@ -95,7 +104,8 @@ export function Match({ pairs, seed }: { pairs: Pair[]; seed: string }) {
       <div lang="en">{shuffle(list, seed + round).map(([en]) => <button key={en} className={'word' + (done.includes(en) ? ' ok' : sel === en ? ' sel' : '')} disabled={done.includes(en)} aria-pressed={sel === en} onClick={() => { setSel(en); speak(en) }}>{en}</button>)}</div>
       <div>{shuffle(list, seed + round + 'es').map(([en, es]) => <button key={en} className={'word' + (done.includes(en) ? ' ok' : bad === en ? ' bad' : '')} disabled={done.includes(en)} onClick={() => tryIt(en)}>{es}</button>)}</div>
     </div>
-    {done.length === list.length && <Done hits={list.length - fails.length} total={list.length} onAgain={() => { setRound(r => r + 1); setDone([]); setFails([]); setSel(null) }} />}
+    {msg && <p className={'callout ' + (msg.ok ? 'ok' : 'danger')} role="status" style={{ margin: 0 }}><Rich text={msg.text} /></p>}
+    {done.length === list.length && <Done hits={list.length - fails.length} total={list.length} onAgain={() => { setRound(r => r + 1); setDone([]); setFails([]); setSel(null); setMsg(null) }} />}
   </div>
 }
 
@@ -114,7 +124,7 @@ export function Dictation({ items }: { items: Pair[] }) {
     <div className="small muted">Audio {n + 1} de {items.length}. Escucha y escribe lo que oyes. Las mayúsculas y los signos no cuentan.</div>
     <div className="row"><button type="button" className="btn primary" onClick={() => speak(en)}><Icon name="sound" /> Escuchar</button><button type="button" className="btn" onClick={() => speak(en, { slow: true })}>Más despacio</button></div>
     <input value={text} disabled={checked} onChange={e => setText(e.target.value)} placeholder="Escribe lo que oyes…" aria-label="Lo que oyes" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-    {checked && <div className={'callout ' + (ok ? 'ok' : 'danger')} role="status"><p><b>{ok ? '¡Oído fino!' : 'Decía:'}</b> <span lang="en">{en}</span> <span className="muted">({es})</span></p></div>}
+    {checked && <Explain ok={ok} right={en} why={`Significa «${es}». ${dictationWhy(en, text)}`} />}
     <div className="row">{!checked ? <><button className="btn" disabled={!text.trim()}>Comprobar</button><button type="button" className="btn ghost" onClick={() => setChecked(true)}>No lo pillo, enséñamela</button></>
       : <button type="button" className="btn primary" onClick={() => { setN(n + 1); setText(''); setChecked(false) }}>{n + 1 < items.length ? 'Siguiente audio' : 'Ver resultado'}</button>}</div>
   </form>

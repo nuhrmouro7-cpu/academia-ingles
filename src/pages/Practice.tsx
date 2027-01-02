@@ -6,7 +6,10 @@ import { patch, saveExam, setState, touch, useStore } from '../lib/store'
 import { addDays, dayKey, fmtDate, fmtScore, grade10, normalize, pick, shuffle, uid } from '../lib/util'
 import { Icon } from '../components/Icon'
 import { askClaude } from '../components/Ask'
-import { confirmDialog, Empty, PageHead, ScoreCard, Tabs, toast, type Miss } from '../components/ui'
+import { Explain } from '../components/Explain'
+import { EX_TALKS } from '../data/explica-charlas'
+import { verbWhy } from '../lib/porque'
+import { confirmDialog, Empty, PageHead, Rich, ScoreCard, Tabs, toast, type Miss } from '../components/ui'
 import { canSpeak, Phrase, Say, speak } from '../components/Speech'
 import { NotFound } from './More'
 
@@ -24,7 +27,7 @@ export function TodayPage() {
     <div className="card mt"><h2>Así se usa</h2><Phrase en={d.ex} es={d.exEs} /></div>
     <div className="card mt stack"><h2 style={{ margin: 0 }}>El falso amigo</h2><p style={{ margin: 0 }}><b className="en" lang="en" style={{ fontSize: '1.300rem' }}>{f.en}</b> se parece a «{f.looks}», pero ¿qué significa?</p>
       {shuffle([f.means, f.looks], day).map(o => <button key={o} disabled={!!g} className={'option' + (g ? o === f.means ? ' right' : o === g ? ' wrong' : '' : '')} onClick={() => { setG(o); setState(touch) }}>{o}</button>)}
-      {g && <div className={'callout ' + (g === f.means ? 'ok' : 'danger')} role="status"><b>{f.en}</b> = {f.means}. Para decir «{f.looks}» se usa <b lang="en">{f.real}</b>.</div>}</div>
+      {g && <Explain ok={g === f.means} right={f.means} why={`**${f.en}** significa «${f.means}». Es un falso amigo: una palabra que engaña porque se parece a otra en español. Para decir «${f.looks}» se usa **${f.real}**.`} />}</div>
   </div>
 }
 
@@ -51,6 +54,8 @@ function Play({ t, again }: { t: Talk; again: () => void }) {
     setI(i + 1)
   }
   const turn = t.turns[i], p = picks[i]
+  const ex = EX_TALKS[t.id][i] ?? []
+  const best = turn ? turn.options.findIndex(o => o[1]) : -1
   return <div style={{ maxWidth: 820, margin: '0 auto' }}>
     <PageHead eyebrow={`Conversación ${t.level}`} title={t.title} actions={<a className="btn" href={href('/conversaciones')}>← Todas</a>}>{t.place}</PageHead>
     <div className="card stack">
@@ -60,9 +65,9 @@ function Play({ t, again }: { t: Talk; again: () => void }) {
       </div>)}
       {!over && <div className="stack" style={{ gap: 8 }}><b>¿Qué contestas?</b>
         {shuffle(turn.options.map((o, n) => ({ o, n })), t.id + i).map(({ o, n }) => <button key={n} lang="en" className={'option' + (p !== undefined ? o[1] ? ' right' : n === p ? ' wrong' : '' : '')} disabled={p !== undefined} onClick={() => choose(n)}>{o[0]}</button>)}
-        {p !== undefined && <><div className={'callout ' + (turn.options[p][1] ? 'ok' : 'danger')} role="status"><b>{turn.options[p][1] ? '¡Muy bien!' : 'Casi.'}</b> {turn.options[p][2]}</div><div><button className="btn primary" onClick={next}>{i + 1 < t.turns.length ? 'Seguir la conversación' : 'Ver mi nota'}</button></div></>}</div>}
+        {p !== undefined && <><Explain ok={turn.options[p][1]} right={turn.options[best][0]} why={ex[best]} picked={turn.options[p][0]} others={turn.options.flatMap((o, n) => o[1] ? [] : [{ option: o[0], why: ex[n] }])} /><div><button className="btn primary" onClick={next}>{i + 1 < t.turns.length ? 'Seguir la conversación' : 'Ver mi nota'}</button></div></>}</div>}
     </div>
-    {over && <div className="mt"><ScoreCard correct={good} total={t.turns.length} onRetry={again} misses={picks.flatMap((x, k): Miss[] => t.turns[k].options[x][1] ? [] : [{ prompt: t.turns[k].them, given: t.turns[k].options[x][0], right: t.turns[k].options.find(o => o[1])![0], why: t.turns[k].options[x][2] }])}><a className="btn" href={href('/conversaciones')}>Otra conversación</a></ScoreCard></div>}
+    {over && <div className="mt"><ScoreCard correct={good} total={t.turns.length} onRetry={again} misses={picks.flatMap((x, k): Miss[] => t.turns[k].options[x][1] ? [] : [{ prompt: t.turns[k].them, given: t.turns[k].options[x][0], right: t.turns[k].options.find(o => o[1])![0], why: EX_TALKS[t.id][k][t.turns[k].options.findIndex(o => o[1])], whyNot: EX_TALKS[t.id][k][x] }])}><a className="btn" href={href('/conversaciones')}>Otra conversación</a></ScoreCard></div>}
   </div>
 }
 
@@ -79,11 +84,16 @@ export function SoundsPage() {
 function Ear({ s }: { s: typeof SOUNDS[0] }) {
   const [k, setK] = useState(uid)
   const [a, setA] = useState<string[]>([])
+  const [i, setI] = useState(0)
   const qs = shuffle([...s.pairs, ...s.pairs], k).slice(0, 6).map((p, i) => ({ p, w: shuffle([p[0], p[2]], k + i)[0] }))
-  const i = a.length
-  if (i >= qs.length) { const ok = qs.filter((q, n) => q.w === a[n]).length; return <div className="mt"><ScoreCard correct={ok} total={qs.length} onRetry={() => { setK(uid()); setA([]) }} misses={qs.flatMap((q, n) => q.w === a[n] ? [] : [{ prompt: `Sonaba «${q.w}»`, given: a[n], right: q.w, why: s.tip }])} /></div> }
-  return <div className="card mt stack"><h2 style={{ margin: 0 }}>¿Qué oyes?</h2><div className="small muted">Audio {i + 1} de {qs.length}</div><div><button className="btn primary" onClick={() => speak(qs[i].w)}><Icon name="sound" /> Escuchar</button></div>
-    <div className="grid g2">{[0, 2].map(x => <button key={x} className="option" onClick={() => { const n = [...a, qs[i].p[x]]; setA(n); if (n.length === qs.length) saveExam('Oído: ' + s.title, qs.filter((q, m) => q.w === n[m]).length, qs.length) }}><b lang="en">{qs[i].p[x]}</b> <span className="muted">{qs[i].p[x + 1]}</span></button>)}</div></div>
+  if (i >= qs.length) { const ok = qs.filter((q, n) => q.w === a[n]).length; return <div className="mt"><ScoreCard correct={ok} total={qs.length} onRetry={() => { setK(uid()); setA([]); setI(0) }} misses={qs.flatMap((q, n) => q.w === a[n] ? [] : [{ prompt: `Sonaba «${q.w}»`, given: a[n], right: q.w, why: s.tip }])} /></div> }
+  const { p, w } = qs[i], got = a[i], ok = got === w
+  const [other, es, otherEs] = w === p[0] ? [p[2], p[1], p[3]] : [p[0], p[3], p[1]]
+  const choose = (x: string) => { const n = [...a, x]; setA(n); if (n.length === qs.length) saveExam('Oído: ' + s.title, qs.filter((q, m) => q.w === n[m]).length, qs.length) }
+  return <div className="card mt stack"><h2 style={{ margin: 0 }}>¿Qué oyes?</h2><div className="small muted">Audio {i + 1} de {qs.length}</div><div><button className="btn primary" onClick={() => speak(w)}><Icon name="sound" /> Escuchar</button></div>
+    <div className="grid g2">{[0, 2].map(x => <button key={x} disabled={got !== undefined} className={'option' + (got !== undefined ? p[x] === w ? ' right' : p[x] === got ? ' wrong' : '' : '')} onClick={() => choose(p[x])}><b lang="en">{p[x]}</b> <span className="muted">{p[x + 1]}</span></button>)}</div>
+    {got !== undefined && <><Explain ok={ok} right={w} why={`Ha sonado **${w}** (${es}), no **${other}** (${otherEs}). ${s.tip}`}><div className="row"><button className="btn sm" onClick={() => speak(w)}><Icon name="sound" /> {w}</button><button className="btn sm" onClick={() => speak(other)}><Icon name="sound" /> {other}</button></div></Explain>
+      <div><button className="btn primary" onClick={() => setI(i + 1)}>{i + 1 < qs.length ? 'Siguiente audio' : 'Ver mi nota'}</button></div></>}</div>
 }
 
 /* ---------- Verbos ---------- */
@@ -110,11 +120,12 @@ function Trainer() {
   const v = list[i]
   const good = (x: string, sol: string) => sol.split('/').includes(normalize(x)) || normalize(x) === normalize(sol)
   const ok = good(a, v[1]) && good(b, v[2])
-  return <form className="card stack" onSubmit={e => { e.preventDefault(); if (!shown) { setShown(true); if (!ok) setMiss(m => [...m, { prompt: `${v[0]} (${v[3]})`, given: `${a || '…'}, ${b || '…'}`, right: `${v[1]}, ${v[2]}`, why: 'Dilo tres veces en voz alta, los tres seguidos.' }]) } else { if (i + 1 === list.length) saveExam('Verbos irregulares', list.length - miss.length, list.length); setI(i + 1); setA(''); setB(''); setShown(false) } }}>
+  const w = verbWhy(v, a, b)
+  return <form className="card stack" onSubmit={e => { e.preventDefault(); if (!shown) { setShown(true); if (!ok) setMiss(m => [...m, { prompt: `${v[0]} (${v[3]})`, given: `${a || '…'}, ${b || '…'}`, right: `${v[1]}, ${v[2]}`, why: w.why, whyNot: w.fix }]) } else { if (i + 1 === list.length) saveExam('Verbos irregulares', list.length - miss.length, list.length); setI(i + 1); setA(''); setB(''); setShown(false) } }}>
     <div className="row" role="group" aria-label="Qué verbos"><button type="button" className="chip" aria-pressed={!all} onClick={() => reset(false)}>Los {TOP.length} esenciales</button><button type="button" className="chip" aria-pressed={all} onClick={() => reset(true)}>Todos</button></div>
     <div className="small muted">Verbo {i + 1} de {list.length}</div><div><span style={{ font: '700 2.400rem var(--display)' }} lang="en">{v[0]}</span> <span className="muted">{v[3]}</span></div>
     <div className="grid g2"><label className="field">Pasado<input id="verbo-pasado" value={a} disabled={shown} onChange={e => setA(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} /></label><label className="field">Participio<input value={b} disabled={shown} onChange={e => setB(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} /></label></div>
-    {shown && <div className={'callout ' + (ok ? 'ok' : 'danger')} role="status"><b>{ok ? '¡Bien!' : 'Era:'}</b> <span lang="en">{v[0]}, {v[1]}, {v[2]}</span></div>}
+    {shown && <Explain ok={ok} right={`${v[0]}, ${v[1]}, ${v[2]}`} why={w.why}>{w.fix && <div className="explain-part mine"><b>Qué ha fallado</b><p><Rich text={w.fix} /></p></div>}</Explain>}
     <div><button className="btn primary">{!shown ? 'Comprobar' : i + 1 < list.length ? 'Siguiente' : 'Ver mi nota'}</button></div></form>
 }
 

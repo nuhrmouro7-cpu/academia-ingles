@@ -5,6 +5,7 @@ import { href, navigate } from '../lib/router'
 import { saveExam, setState, touch, useStore } from '../lib/store'
 import { dayKey, fmtDate, fmtScore, grade10, review, shuffle, uid } from '../lib/util'
 import { Icon } from '../components/Icon'
+import { missWhy } from '../data/explica'
 import { Empty, PageHead, ScoreCard, Tabs, toast } from '../components/ui'
 import { isRight, QuestionView } from '../components/Practice'
 import { Say, speak } from '../components/Speech'
@@ -26,13 +27,13 @@ function Runner({ title, qs, onAgain, extra }: { title: string; qs: Question[]; 
   if (end) {
     const bad = qs.filter(q => !right.includes(q))
     const ls = [...new Set(bad.map(q => q.lesson))].slice(0, 5)
-    return <div className="stack">{extra?.(right)}<ScoreCard correct={right.length} total={qs.length} onRetry={onAgain} misses={bad.map(q => ({ prompt: q.prompt, given: ans[q.id] ?? 'Sin responder', right: q.answers[0], why: q.why }))} />
+    return <div className="stack">{extra?.(right)}<ScoreCard correct={right.length} total={qs.length} onRetry={onAgain} misses={bad.map(q => ({ prompt: q.prompt, given: ans[q.id] ?? 'Sin responder', right: q.answers[0], ...missWhy(q, ans[q.id]) }))} />
       {ls.length > 0 && <div className="card"><h2>Lecciones para repasar</h2><div className="row">{ls.map(id => <a key={id} className="btn sm" style={{ whiteSpace: 'normal' }} href={href(`/academia/${id}`)}><Icon name="book" />{getLesson(id)!.title}</a>)}</div></div>}</div>
   }
   return <div className="card stack">
     <div className="row between small muted"><span>{title}</span><span className="num">{i + 1} de {qs.length}</span></div>
     <div className="step-dots">{qs.map((q, k) => <span key={q.id} className={ans[q.id] !== undefined || k === i ? 'on' : ''} />)}</div>
-    <QuestionView key={qs[i].id} q={qs[i]} given={ans[qs[i].id]} reveal={false} onAnswer={g => setAns(a => ({ ...a, [qs[i].id]: g }))} />
+    <QuestionView key={qs[i].id} q={qs[i]} given={ans[qs[i].id]} onAnswer={g => setAns(a => ({ ...a, [qs[i].id]: g }))} />
     <div className="row between"><button className="btn ghost" disabled={i === 0} onClick={() => setI(i - 1)}>← Anterior</button>
       {i < qs.length - 1 ? <button className="btn primary" onClick={() => setI(i + 1)}>{ans[qs[i].id] === undefined ? 'Saltar' : 'Siguiente'} →</button> : <button className="btn primary" onClick={() => { saveExam(title, right.length, qs.length); setEnd(true) }}>Terminar y ver nota</button>}</div>
   </div>
@@ -46,7 +47,7 @@ function Exam() {
   const pool = ALL_QUESTIONS.filter(q => lv === 'mio' ? completed[q.lesson] : q.level === lv)
   const start = () => { const k = uid(); setRun({ k, qs: shuffle(pool, k).slice(0, n) }) }
   if (run) return <Runner key={run.k} title={lv === 'mio' ? 'Examen de lo que he visto' : `Examen ${lv}`} qs={run.qs} onAgain={start} />
-  return <div className="card stack"><h2>Prepara tu examen</h2>
+  return <div className="card stack"><h2>Prepara tu examen</h2><p style={{ margin: 0 }}>Al responder cada pregunta te explico por qué es así, aciertes o falles.</p>
     <div className="row" role="group" aria-label="Nivel">{LEVELS.map(l => <button key={l.id} className="chip" aria-pressed={lv === l.id} onClick={() => setLv(l.id)}>{l.id}</button>)}<button className="chip" aria-pressed={lv === 'mio'} onClick={() => setLv('mio')}>Solo lo que he visto</button></div>
     <div className="row" role="group" aria-label="Número de preguntas">{[10, 20, 30].map(x => <button key={x} className="chip" aria-pressed={n === x} onClick={() => setN(x)}>{x} preguntas</button>)}</div>
     {pool.length === 0 && <p className="callout small">Aún no has completado ninguna lección. Elige un nivel o haz primero una lección.</p>}
