@@ -1,5 +1,5 @@
 /** Explicaciones que dependen de lo que ha escrito el alumno: dictado y verbos irregulares. */
-import { normalize } from './util'
+import { normalize, readings } from './util'
 
 const SMALL = new Set(['a', 'an', 'the', 'to', 'of', 'for', 'at', 'in', 'on', 'and', 'is', 'are', 'am', 'was', 'were', 'do', 'does', 'did', 'have', 'has', 'had', 'will', 'not', 'it', 'you', 'that', 'can', 'would'])
 const b = (w: string) => `**${w}**`
@@ -28,9 +28,10 @@ export function shortForms(en: string): [short: string, long: string][] {
 }
 
 export function dictationWhy(en: string, given: string): string {
-  const x = normalize(en).split(' '), y = normalize(given).split(' ').filter(Boolean)
+  const x = normalize(en).split(' ')
+  // «ill» puede ser «enfermo» o «I'll»: se compara con la lectura que más se acerca a la frase.
+  const [{ y, lost, extra }] = readings(given).map(r => { const y = r.text.split(' ').filter(Boolean); return { y, lost: missing(x, y), extra: missing(y, x) } }).sort((p, q) => p.lost.length + p.extra.length - q.lost.length - q.extra.length)
   const out: string[] = []
-  const lost = missing(x, y), extra = missing(y, x)
   if (!y.length) out.push('Escúchala otra vez mientras la lees: así unes el sonido con la palabra escrita.')
   else {
     if (lost.length) out.push(`Te ha faltado: ${list(lost)}.`)

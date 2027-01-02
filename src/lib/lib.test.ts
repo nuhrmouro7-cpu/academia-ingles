@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { grade10, matches, normalize, review, shuffle } from './util'
+import { grade10, matches, normalize, polish, review, shuffle } from './util'
 import { fresh, streak, validate } from './store'
 import { programStatus } from './program'
 
@@ -21,5 +21,26 @@ describe('utilidades', () => {
   it('programa: ritmo y retraso', () => {
     const p = { createdAt: new Date(2026, 0, 5).toISOString(), why: '', goal: '', days: ['L', 'X', 'V'] as ('L' | 'X' | 'V')[], minutes: 30, slot: '', focus: [], worry: '', ifSkip: '' }
     const s = programStatus(p, {}, 40, new Date(2026, 0, 20)); expect(s).toMatchObject({ perWeek: 4, weeks: 2, diff: -8, weeksLeft: 10 })
+  })
+})
+
+describe('apóstrofos, comas y mayúsculas no restan', () => {
+  it.each([
+    ['im learning english', 'I am learning English'], ['i m learning english', "I'm learning English"], ['Ill call you', 'I will call you'], ['ive never been to rome', "I've never been to Rome"],
+    ['its raining', 'It is raining'], ['lets go', "Let's go"], ['I dont know', 'I do not know'], ['i don t know', "I don't know"], ['were late', "We're late"], ['cant', 'cannot'], ['sorry im late', "Sorry, I'm late."],
+    ['where were you', 'Where were you?'], ['hes gone', "He's gone"], ['he has gone', "He's gone"], ['id love to', "I'd love to"], ['however', 'However,'],
+  ])('«%s» vale por «%s»', (given, answer) => { expect(matches(given, [answer])).toBe(true) })
+  it('pero los errores de verdad siguen contando', () => {
+    for (const [g, a] of [['I learning English', 'I am learning English'], ['I call you', 'I will call you'], ['he is ill', 'he is well'], ['I no know', 'I do not know'], ['Where was you', 'Where were you?'], [',', 'had']]) expect(matches(g, [a]), g).toBe(false)
+  })
+  it('aconseja la forma más profesional sin quitar puntos', () => {
+    expect(polish('im tired', ['I am tired'])).toContain("**I'm**, no «im»")
+    expect(polish('Ill call you', ['I will call you'])).toContain("**I'll**")
+    expect(polish("I'm tired", ['I am tired'])).toBe('')
+    expect(polish('I am tired', ['I am tired'])).toBe('')
+    expect(polish('He is ill', ['He is ill'])).toBe('')
+    expect(polish('i am tired', ['I am tired'])).toContain('mayúscula')
+    expect(polish('this is it', ['This is it'])).toBe('')
+    expect(polish('im hungry', ['I am tired'])).toBe('')
   })
 })

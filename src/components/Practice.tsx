@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Lesson, Pair, Question } from '../data/types'
-import { matches, normalize, shuffle } from '../lib/util'
+import { matches, polish, shuffle } from '../lib/util'
 import { canSpeak, speak, stopSpeech } from './Speech'
 import { Explain } from './Explain'
 import { Icon } from './Icon'
@@ -11,12 +11,18 @@ import { dictationWhy } from '../lib/porque'
 /* ---------- Preguntas ---------- */
 export const isRight = (q: Question, given: string) => q.kind === 'c' ? given === q.answers[0] : matches(given, q.answers)
 
-export function QuestionView({ q, index, given, onAnswer }: { q: Question; index?: number; given?: string; onAnswer: (g: string) => void }) {
-  const [text, setText] = useState(given ?? '')
-  const locked = given !== undefined
-  const ok = given !== undefined && isRight(q, given)
+/** La explicación completa de una pregunta ya contestada (o saltada). */
+export function Answered({ q, given }: { q: Question; given?: string }) {
   const e = whyOf(q)
-  const also = q.kind === 'w' ? q.answers.filter((a, i) => q.answers.findIndex(x => normalize(x) === normalize(a)) === i).slice(1).filter(a => !given || normalize(a) !== normalize(given)) : []
+  const ok = given !== undefined && isRight(q, given)
+  const also = q.kind === 'w' ? q.answers.filter((a, i) => !matches(a, q.answers.slice(0, i)) && !(given && matches(given, [a]))).filter(a => a !== q.answers[0]) : []
+  return <Explain ok={ok} skipped={given === undefined} right={q.answers[0]} also={also} tip={q.kind === 'w' && ok ? polish(given, q.answers) : ''} why={e.why} picked={given} others={e.others} />
+}
+
+/** `exam`: se puede cambiar la respuesta y no se dice nada hasta el final. Una respuesta vacía la borra. */
+export function QuestionView({ q, index, given, onAnswer, exam = false, onEnter }: { q: Question; index?: number; given?: string; onAnswer: (g: string) => void; exam?: boolean; onEnter?: () => void }) {
+  const [text, setText] = useState(given ?? '')
+  const locked = !exam && given !== undefined
   return (
     <div className="stack" style={{ gap: 10 }}>
       <div style={{ fontWeight: 650 }}>{index !== undefined && `${index + 1}. `}{q.prompt}</div>
@@ -25,12 +31,12 @@ export function QuestionView({ q, index, given, onAnswer }: { q: Question; index
           <span className="badge">{'ABC'[i]}</span><span>{o}</span>
         </button>
       )) : (
-        <form className="row" onSubmit={e => { e.preventDefault(); if (text.trim()) onAnswer(text.trim()) }}>
-          <input style={{ flex: 1, minWidth: 160 }} value={text} disabled={locked} onChange={e => setText(e.target.value)} placeholder="Escribe en inglés…" aria-label="Tu respuesta" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-          {!locked && <button className="btn" disabled={!text.trim()}>Responder</button>}
+        <form className="row" onSubmit={e => { e.preventDefault(); if (exam) onEnter?.(); else if (text.trim()) onAnswer(text.trim()) }}>
+          <input style={{ flex: 1, minWidth: 160 }} value={text} disabled={locked} onChange={e => { setText(e.target.value); if (exam) onAnswer(e.target.value.trim()) }} placeholder="Escribe en inglés…" aria-label="Tu respuesta" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+          {!locked && !exam && <button className="btn" disabled={!text.trim()}>Responder</button>}
         </form>
       )}
-      {locked && <Explain ok={ok} right={q.answers[0]} also={also} why={e.why} picked={given} others={e.others} />}
+      {locked && <Answered q={q} given={given} />}
     </div>
   )
 }
@@ -119,12 +125,12 @@ export function Dictation({ items }: { items: Pair[] }) {
   if (!canSpeak) return <p className="muted">Este navegador no puede leer en voz alta. Prueba con Chrome, Edge o Safari.</p>
   if (n >= items.length) return <Done hits={hits} total={items.length} onAgain={() => { setN(0); setHits(0); setText(''); setChecked(false) }} />
   const [en, es] = items[n]
-  const ok = normalize(text) === normalize(en)
+  const ok = matches(text, [en])
   return <form className="stack" onSubmit={e => { e.preventDefault(); if (!checked && text.trim()) { setChecked(true); if (ok) setHits(h => h + 1) } }}>
-    <div className="small muted">Audio {n + 1} de {items.length}. Escucha y escribe lo que oyes. Las mayúsculas y los signos no cuentan.</div>
+    <div className="small muted">Audio {n + 1} de {items.length}. Escucha y escribe lo que oyes. Las mayúsculas, las comas y los apóstrofos no cuentan.</div>
     <div className="row"><button type="button" className="btn primary" onClick={() => speak(en)}><Icon name="sound" /> Escuchar</button><button type="button" className="btn" onClick={() => speak(en, { slow: true })}>Más despacio</button></div>
     <input value={text} disabled={checked} onChange={e => setText(e.target.value)} placeholder="Escribe lo que oyes…" aria-label="Lo que oyes" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-    {checked && <Explain ok={ok} right={en} why={`Significa «${es}». ${dictationWhy(en, text)}`} />}
+    {checked && <Explain ok={ok} right={en} tip={ok ? polish(text, [en]) : ''} why={`Significa «${es}». ${dictationWhy(en, text)}`} />}
     <div className="row">{!checked ? <><button className="btn" disabled={!text.trim()}>Comprobar</button><button type="button" className="btn ghost" onClick={() => setChecked(true)}>No lo pillo, enséñamela</button></>
       : <button type="button" className="btn primary" onClick={() => { setN(n + 1); setText(''); setChecked(false) }}>{n + 1 < items.length ? 'Siguiente audio' : 'Ver resultado'}</button>}</div>
   </form>

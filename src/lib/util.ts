@@ -18,18 +18,50 @@ export function shuffle<T>(list: readonly T[], seed: string): T[] {
 }
 
 /* ---------- Comparar respuestas en inglés ---------- */
-const FULL: [RegExp, string][] = [
-  [/\bcan'?t\b/g, 'can not'], [/\bcannot\b/g, 'can not'], [/\bwon'?t\b/g, 'will not'], [/\b(do|does|did|is|are|was|were|has|have|had|would|could|should|must)n'?t\b/g, '$1 not'],
-  [/\bi'?m\b/g, 'i am'], [/\b(you|we|they)'re\b/g, '$1 are'], [/\b(it|he|she|what|where|who|that|there|how)'s\b/g, '$1 is'],
-  [/\b(i|you|we|they|he|she|it)'ll\b/g, '$1 will'], [/\b(i|you|we|they)'ve\b/g, '$1 have'], [/\bdont\b/g, 'do not'],
-]
-/** Quita mayúsculas, signos y contracciones: «I'm not tired.» = «i am not tired». */
-export function normalize(t: string): string {
-  let s = t.toLowerCase().replace(/[’‘`´]/g, "'").trim()
-  for (const [r, v] of FULL) s = s.replace(r, v)
-  return s.replace(/[^a-z0-9ñáéíóúü']+/g, ' ').trim()
+/** Formas cortas, buscadas sin apóstrofo: forma bien escrita y lo que puede significar. */
+const SHORT = new Map<string, { nice: string; full: string[] }>()
+const short = (nice: string, ...full: string[]) => SHORT.set(nice.toLowerCase().replace("'", ''), { nice, full: full.map(f => f.toLowerCase()) })
+short("I'm", 'i am'); short("let's", 'let us'); short("can't", 'can not'); short("won't", 'will not')
+for (const p of ['do', 'does', 'did', 'is', 'are', 'was', 'were', 'has', 'have', 'had', 'would', 'could', 'should', 'must', 'might', 'need']) short(`${p}n't`, `${p} not`)
+for (const p of ['you', 'we', 'they']) short(`${p}'re`, `${p} are`)
+for (const p of ['I', 'you', 'we', 'they']) short(`${p}'ve`, `${p} have`)
+for (const p of ['I', 'you', 'we', 'they', 'he', 'she', 'it', 'that', 'there']) { short(`${p}'ll`, `${p} will`); short(`${p}'d`, `${p} would`, `${p} had`) }
+for (const p of ['it', 'he', 'she', 'what', 'where', 'who', 'that', 'there', 'how', 'here', 'when']) short(`${p}'s`, `${p} is`, `${p} has`)
+/** Sin apóstrofo también son otra palabra (ill = enfermo, were = eran): valen las dos lecturas. */
+const TWO = new Set(['ill', 'were', 'well', 'its', 'id', 'hell', 'shell', 'wed', 'shed', 'lets'])
+
+export interface Reading { text: string; /** Formas cortas que se han escrito sin apóstrofo, ya corregidas. */ fixes: string[] }
+/** Todas las formas de entender un texto. No cuentan mayúsculas, comas, puntos ni apóstrofos: «im», «I'm» e «I am» son lo mismo. */
+export function readings(t: string): Reading[] {
+  const words = t.toLowerCase().replace(/[’‘`´]/g, "'").replace(/\bcannot\b/g, 'can not')
+    .replace(/\b(i|you|we|they|he|she|it)\s*'?\s+(m|re|ll|ve)\b/g, "$1'$2").replace(/\b(\w+n)\s*'?\s+t\b/g, "$1't")
+    .split(/[^a-z0-9ñáéíóúü']+/).filter(w => w.replace(/'/g, ''))
+  let out: Reading[] = [{ text: '', fixes: [] }]
+  for (const w of words) {
+    const key = w.replace(/'/g, ''), s = SHORT.get(key), apos = w.replace(/^'|'$/g, '').includes("'")
+    const opts: Reading[] = s ? [...(!apos && TWO.has(key) ? [{ text: key, fixes: [] }] : []), ...s.full.map(f => ({ text: f, fixes: apos ? [] : [s.nice] }))] : [{ text: key, fixes: [] }]
+    out = out.flatMap(r => opts.map(o => ({ text: (r.text + ' ' + o.text).trim(), fixes: [...r.fixes, ...o.fixes] }))).slice(0, 64)
+  }
+  return out
 }
-export const matches = (given: string, answers: string[]) => !!normalize(given) && answers.some(a => normalize(a) === normalize(given))
+/** La lectura principal: «I'm not tired.» = «i am not tired». */
+export const normalize = (t: string) => readings(t)[0].text
+const reading = (given: string, answers: string[]) => {
+  const ok = new Set(answers.flatMap(a => readings(a).map(r => r.text)))
+  return readings(given).find(r => r.text && ok.has(r.text))
+}
+export const matches = (given: string, answers: string[]) => !!reading(given, answers)
+
+/** Consejo para una respuesta que ya es correcta pero se puede escribir mejor. */
+export function polish(given: string, answers: string[]): string {
+  const r = reading(given, answers)
+  if (!r) return ''
+  const tips: string[] = []
+  const fixes = [...new Set(r.fixes)]
+  if (fixes.length) tips.push(`Te la doy por buena, pero queda más correcto y profesional con apóstrofo: ${fixes.map(f => `**${f}**, no «${f.replace("'", '').toLowerCase()}»`).join('; ')}.`)
+  if (/(^|[\s"«])i(?=$|[\s'’‘`´,.!?]|m\b|ve\b)/.test(given)) tips.push(`«Yo» en inglés se escribe siempre con mayúscula: **${fixes.find(f => f.startsWith('I')) ?? 'I'}**.`)
+  return tips.join(' ')
+}
 
 /* ---------- Nota sobre 10 ---------- */
 export type Tone = 'ok' | 'amber' | 'bad'

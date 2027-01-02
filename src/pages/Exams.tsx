@@ -1,13 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ALL_QUESTIONS, getLesson, LEVELS, WORDS } from '../data/course'
 import type { Level, Question } from '../data/types'
 import { href, navigate } from '../lib/router'
 import { saveExam, setState, touch, useStore } from '../lib/store'
-import { dayKey, fmtDate, fmtScore, grade10, review, shuffle, uid } from '../lib/util'
+import { dayKey, fmtDate, fmtScore, grade10, polish, review, shuffle, uid } from '../lib/util'
 import { Icon } from '../components/Icon'
-import { missWhy } from '../data/explica'
-import { Empty, PageHead, ScoreCard, Tabs, toast } from '../components/ui'
-import { isRight, QuestionView } from '../components/Practice'
+import { Empty, PageHead, Rich, ScoreCard, Tabs, toast } from '../components/ui'
+import { Answered, isRight, QuestionView } from '../components/Practice'
 import { Say, speak } from '../components/Speech'
 
 export function ExamsPage({ tab }: { tab?: string }) {
@@ -19,24 +18,50 @@ export function ExamsPage({ tab }: { tab?: string }) {
   </div>
 }
 
-function Runner({ title, qs, onAgain, extra }: { title: string; qs: Question[]; onAgain: () => void; extra?: (right: Question[]) => React.ReactNode }) {
+function Runner({ title, qs, onAgain, extra }: { title: string; qs: Question[]; onAgain: () => void; extra?: (right: Question[]) => ReactNode }) {
   const [i, setI] = useState(0)
   const [ans, setAns] = useState<Record<string, string>>({})
   const [end, setEnd] = useState(false)
+  const top = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (end) top.current?.scrollIntoView({ block: 'start' }) }, [end])
   const right = qs.filter(q => ans[q.id] !== undefined && isRight(q, ans[q.id]))
-  if (end) {
-    const bad = qs.filter(q => !right.includes(q))
-    const ls = [...new Set(bad.map(q => q.lesson))].slice(0, 5)
-    return <div className="stack">{extra?.(right)}<ScoreCard correct={right.length} total={qs.length} onRetry={onAgain} misses={bad.map(q => ({ prompt: q.prompt, given: ans[q.id] ?? 'Sin responder', right: q.answers[0], ...missWhy(q, ans[q.id]) }))} />
-      {ls.length > 0 && <div className="card"><h2>Lecciones para repasar</h2><div className="row">{ls.map(id => <a key={id} className="btn sm" style={{ whiteSpace: 'normal' }} href={href(`/academia/${id}`)}><Icon name="book" />{getLesson(id)!.title}</a>)}</div></div>}</div>
-  }
+  if (end) return <div ref={top} className="stack" style={{ scrollMarginTop: 80 }}>{extra?.(right)}<Result qs={qs} ans={ans} right={right} onAgain={onAgain} /></div>
+  const answer = (id: string, g: string) => setAns(a => { const n = { ...a }; if (g) n[id] = g; else delete n[id]; return n })
+  const left = qs.filter(q => ans[q.id] === undefined).length
+  const last = i === qs.length - 1
+  const next = () => { if (!last) setI(i + 1) }
   return <div className="card stack">
     <div className="row between small muted"><span>{title}</span><span className="num">{i + 1} de {qs.length}</span></div>
     <div className="step-dots">{qs.map((q, k) => <span key={q.id} className={ans[q.id] !== undefined || k === i ? 'on' : ''} />)}</div>
-    <QuestionView key={qs[i].id} q={qs[i]} given={ans[qs[i].id]} onAnswer={g => setAns(a => ({ ...a, [qs[i].id]: g }))} />
+    <QuestionView key={qs[i].id} q={qs[i]} given={ans[qs[i].id]} exam onEnter={next} onAnswer={g => answer(qs[i].id, g)} />
+    {last && left > 0 && <p className="callout warn small" style={{ margin: 0 }}>{left === 1 ? 'Te queda 1 pregunta sin responder. Puedes volver con «Anterior» o terminar así: contará como fallada.' : `Te quedan ${left} preguntas sin responder. Puedes volver con «Anterior» o terminar así: contarán como falladas.`}</p>}
     <div className="row between"><button className="btn ghost" disabled={i === 0} onClick={() => setI(i - 1)}>← Anterior</button>
-      {i < qs.length - 1 ? <button className="btn primary" onClick={() => setI(i + 1)}>{ans[qs[i].id] === undefined ? 'Saltar' : 'Siguiente'} →</button> : <button className="btn primary" onClick={() => { saveExam(title, right.length, qs.length); setEnd(true) }}>Terminar y ver nota</button>}</div>
+      {!last ? <button className="btn primary" onClick={next}>{ans[qs[i].id] === undefined ? 'Saltar' : 'Siguiente'} →</button> : <button className="btn primary" onClick={() => { saveExam(title, right.length, qs.length); setEnd(true) }}>Terminar y ver resultado</button>}</div>
   </div>
+}
+
+/** Resultado del examen: nota, qué falla, qué repasar y cada pregunta explicada. */
+function Result({ qs, ans, right, onAgain }: { qs: Question[]; ans: Record<string, string>; right: Question[]; onAgain: () => void }) {
+  const topics = [...new Set(qs.map(q => q.lesson))].map(id => {
+    const mine = qs.filter(q => q.lesson === id)
+    return { lesson: getLesson(id)!, total: mine.length, bad: mine.filter(q => !right.includes(q)).length }
+  }).sort((a, b) => b.bad - a.bad || b.bad / b.total - a.bad / a.total)
+  const weak = topics.filter(t => t.bad), strong = topics.filter(t => !t.bad)
+  const written = right.filter(q => q.kind === 'w').map(q => ({ q, tip: polish(ans[q.id], q.answers) })).filter(x => x.tip)
+  const topic = ({ lesson: l, bad, total }: typeof topics[0]) => <div key={l.id} className="weak"><div className="row between"><h3 style={{ margin: 0 }}>{l.title}</h3><span className="badge">{bad === total ? total === 1 ? 'Fallada' : `Falladas las ${total}` : `${bad} de ${total} falladas`}</span></div>
+        <b className="small">Lo que tienes que recordar</b><ul>{l.summary.map(x => <li key={x}><Rich text={x} /></li>)}</ul>
+        <div><a className="btn sm" href={href(`/academia/${l.id}`)}><Icon name="book" /> Repasar esta lección</a></div></div>
+  const order = [...qs.filter(q => !right.includes(q)), ...right]
+  return <>
+    <ScoreCard correct={right.length} total={qs.length} onRetry={onAgain} />
+    {weak.length > 0 && <section className="card stack"><div><h2 style={{ margin: 0 }}>Qué tienes que mejorar</h2><p className="muted" style={{ margin: '4px 0 0' }}>Empieza por el primero: es donde más has fallado.</p></div>
+      {weak.slice(0, 4).map(topic)}
+      {weak.length > 4 && <details><summary>{weak.length === 5 ? 'Ver el otro tema' : `Ver los otros ${weak.length - 4} temas`} que tienes que repasar</summary><div className="stack mt">{weak.slice(4).map(topic)}</div></details>}</section>}
+    {strong.length > 0 && <section className="card"><h2>Lo que ya llevas bien</h2><div className="row">{strong.map(t => <span key={t.lesson.id} className="badge green" style={{ whiteSpace: 'normal' }}>{t.lesson.title}</span>)}</div></section>}
+    {written.length > 0 && <section className="card"><h2>Para escribir de forma más profesional</h2><p>Estas las tienes bien y cuentan como acierto. Solo es un consejo para escribirlas mejor.</p><ul style={{ margin: 0 }}>{written.map(({ q, tip }) => <li key={q.id}>Pusiste «{ans[q.id]}». <Rich text={tip} /></li>)}</ul></section>}
+    <section className="stack"><h2 style={{ margin: 0 }}><span className="section-title">Pregunta por pregunta</span></h2>
+      {order.map(q => <div key={q.id} className="card stack" style={{ gap: 10 }}><div><b>{qs.indexOf(q) + 1}. {q.prompt}</b><div className="small">Tu respuesta: {ans[q.id] === undefined ? <span className="muted">sin responder</span> : <b className={right.includes(q) ? 'pos' : 'neg'}>{ans[q.id]}</b>}</div></div><Answered q={q} given={ans[q.id]} /></div>)}</section>
+  </>
 }
 
 function Exam() {
@@ -47,7 +72,7 @@ function Exam() {
   const pool = ALL_QUESTIONS.filter(q => lv === 'mio' ? completed[q.lesson] : q.level === lv)
   const start = () => { const k = uid(); setRun({ k, qs: shuffle(pool, k).slice(0, n) }) }
   if (run) return <Runner key={run.k} title={lv === 'mio' ? 'Examen de lo que he visto' : `Examen ${lv}`} qs={run.qs} onAgain={start} />
-  return <div className="card stack"><h2>Prepara tu examen</h2><p style={{ margin: 0 }}>Al responder cada pregunta te explico por qué es así, aciertes o falles.</p>
+  return <div className="card stack"><h2>Prepara tu examen</h2><p style={{ margin: 0 }}>Contesta el examen entero; puedes volver atrás y cambiar respuestas. Al terminar verás tu nota, qué falla, qué repasar y el porqué de cada pregunta. Las comas, las mayúsculas y los apóstrofos no restan.</p>
     <div className="row" role="group" aria-label="Nivel">{LEVELS.map(l => <button key={l.id} className="chip" aria-pressed={lv === l.id} onClick={() => setLv(l.id)}>{l.id}</button>)}<button className="chip" aria-pressed={lv === 'mio'} onClick={() => setLv('mio')}>Solo lo que he visto</button></div>
     <div className="row" role="group" aria-label="Número de preguntas">{[10, 20, 30].map(x => <button key={x} className="chip" aria-pressed={n === x} onClick={() => setN(x)}>{x} preguntas</button>)}</div>
     {pool.length === 0 && <p className="callout small">Aún no has completado ninguna lección. Elige un nivel o haz primero una lección.</p>}
